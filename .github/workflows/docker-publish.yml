@@ -13,13 +13,48 @@ env:
 
 
 jobs:
-  build:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      versions: ${{ steps.select.outputs.versions }}
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4.2.2
 
+      - name: Detect changed paths
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            shared:
+              - 'aws_public_key.asc'
+              - '.github/workflows/docker-publish.yml'
+            '22':
+              - 'node22/**'
+            '24':
+              - 'node24/**'
+            '26':
+              - 'node26/**'
+
+      - name: Select versions to build
+        id: select
+        env:
+          CHANGES: ${{ steps.filter.outputs.changes }}
+        run: |
+          versions=$(jq -c 'if index("shared") then ["22","24","26"] else . end' <<< "$CHANGES")
+          echo "versions=$versions" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.versions != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        node: [ 22, 24, 26 ]
+        node: ${{ fromJSON(needs.changes.outputs.versions) }}
     permissions:
       contents: read
       packages: write

@@ -1,4 +1,4 @@
-FROM node:22.23.5-bookworm AS node
+FROM node:22.24.0-bookworm AS node
 
 FROM debian:bookworm-slim AS installer
 
